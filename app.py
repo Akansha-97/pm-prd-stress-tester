@@ -22,13 +22,26 @@ if st.button("Run Multi-Agent Workflow", type="primary"):
         st.warning("Please upload a CSV or paste feedback first.")
     else:
         app_graph = build_graph()
-        with st.spinner("Running Discovery → PRD Drafter → Red-Team Critic..."):
-            result = app_graph.stream(...)
-
+        
+        # Create the tabs first so we can fill each one live
         tab1, tab2, tab3 = st.tabs(["1. Discovery Synthesis", "2. Drafted PRD", "3. Red-Team Audit"])
         with tab1:
-            st.markdown(result["discovery_output"])
+            t1_box = st.empty()
         with tab2:
-            st.markdown(result["prd_draft"])
+            t2_box = st.empty()
         with tab3:
-            st.markdown(result["red_team_audit"])
+            t3_box = st.empty()
+
+        with st.status("Running Multi-Agent Workflow...", expanded=True) as status:
+            for event in app_graph.stream({"raw_feedback": raw_input}):
+                # Each event is a dict like {"discovery": {"discovery_output": "..."}}
+                if "discovery" in event:
+                    st.write("✅ Discovery Agent finished")
+                    t1_box.markdown(event["discovery"]["discovery_output"])
+                elif "drafter" in event:
+                    st.write("✅ PRD Drafter finished")
+                    t2_box.markdown(event["drafter"]["prd_draft"])
+                elif "red_team" in event:
+                    st.write("✅ Red-Team Critic finished")
+                    t3_box.markdown(event["red_team"]["red_team_audit"])
+            status.update(label="Workflow Complete!", state="complete", expanded=False)
