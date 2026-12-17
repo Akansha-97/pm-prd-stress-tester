@@ -22,26 +22,43 @@ if st.button("Run Multi-Agent Workflow", type="primary"):
         st.warning("Please upload a CSV or paste feedback first.")
     else:
         app_graph = build_graph()
-        
-        # Create the tabs first so we can fill each one live
-        tab1, tab2, tab3 = st.tabs(["1. Discovery Synthesis", "2. Drafted PRD", "3. Red-Team Audit"])
+
+        tab1, tab2, tab3, tab4 = st.tabs([
+            "1. Final PRD Document",
+            "2. Discovery Synthesis",
+            "3. Core PRD Draft",
+            "4. Red-Team Audit",
+        ])
         with tab1:
             t1_box = st.empty()
+            download_box = st.empty()
         with tab2:
             t2_box = st.empty()
         with tab3:
             t3_box = st.empty()
+        with tab4:
+            t4_box = st.empty()
+
+        final_doc = ""
 
         with st.status("Running Multi-Agent Workflow...", expanded=True) as status:
             for event in app_graph.stream({"raw_feedback": raw_input}):
-                # Each event is a dict like {"discovery": {"discovery_output": "..."}}
                 if "discovery" in event:
                     st.write("✅ Discovery Agent finished")
-                    t1_box.markdown(event["discovery"]["discovery_output"])
+                    t2_box.markdown(event["discovery"]["discovery_output"])
                 elif "drafter" in event:
                     st.write("✅ PRD Drafter finished")
-                    t2_box.markdown(event["drafter"]["prd_draft"])
+                    t3_box.markdown(event["drafter"]["prd_draft"])
                 elif "red_team" in event:
                     st.write("✅ Red-Team Critic finished")
-                    t3_box.markdown(event["red_team"]["red_team_audit"])
-            status.update(label="Workflow Complete!", state="complete", expanded=False)
+                    t4_box.markdown(event["red_team"]["red_team_audit"])
+                    final_doc = event["red_team"]["final_document"]
+                    t1_box.markdown(final_doc)
+                    download_box.download_button(
+                        label="⬇️ Download Full PRD (.md)",
+                        data=final_doc,
+                        file_name="enterprise_prd_with_redteam_audit.md",
+                        mime="text/markdown",
+                        type="primary",
+                    )
+            status.update(label="Workflow Complete! Ready to download.", state="complete", expanded=False)
