@@ -23,7 +23,7 @@ if st.button("Run Multi-Agent Workflow", type="primary"):
     else:
         app_graph = build_graph()
         with st.spinner("Running Discovery → PRD Drafter → Red-Team Critic..."):
-            result = app_graph.invoke({"raw_feedback": raw_input})
+            result = app_graph.stream(...)
 
         tab1, tab2, tab3 = st.tabs(["1. Discovery Synthesis", "2. Drafted PRD", "3. Red-Team Audit"])
         with tab1:
