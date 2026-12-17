@@ -115,7 +115,14 @@ if st.button("Run Multi-Agent Workflow", type="primary"):
                     )
 
             total_latency = time.perf_counter() - start_time
-            eval_results = run_evals(raw_input, discovery_text, prd_text, red_team_text, total_latency)
+            eval_results = run_evals(
+                                        raw_input,
+                                        discovery_text,
+                                        prd_text,
+                                        red_team_text,
+                                        total_latency,
+                                        red_team_score,
+                                    )
 
             # Render compact Eval & Telemetry bar above the tabs
             with eval_box.container():
