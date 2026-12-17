@@ -10,14 +10,46 @@ st.title("PM Discovery & PRD Stress-Tester")
 st.caption("Multi-agent LangGraph workflow: Clusters raw user feedback → Drafts PRD → Runs Red-Team Governance Audit.")
 
 # Input Section
-uploaded_file = st.file_uploader("Upload User Feedback / Ticket CSV", type=["csv"])
-default_text = ""
-if uploaded_file:
-    df = pd.read_csv(uploaded_file)
-    st.dataframe(df.head(), use_container_width=True)
-    default_text = df.to_csv(index=False)
+uploaded_file = st.file_uploader("Upload Feedback / Support Tickets (CSV)", type=["csv"])
+raw_input = ""
 
-raw_input = st.text_area("Or paste raw user feedback / support logs:", value=default_text, height=180)
+if uploaded_file is not None:
+    try:
+        # Handle UTF-8 (standard) and fallback to latin-1 (common in Excel exports)
+        df = pd.read_csv(uploaded_file)
+    except UnicodeDecodeError:
+        uploaded_file.seek(0)
+        df = pd.read_csv(uploaded_file, encoding="latin-1")
+
+    # Drop completely empty rows/columns
+    df = df.dropna(how="all").dropna(axis=1, how="all")
+
+    st.success(f"Loaded **{len(df)} rows** and **{len(df.columns)} columns**.")
+
+    # Let users pick relevant columns (auto-selects up to the first 6 to avoid noisy wide CSVs)
+    default_cols = list(df.columns[:6])
+    selected_cols = st.multiselect(
+        "Select columns to send to the AI agents (prevents slowdowns on wide CSVs):",
+        options=list(df.columns),
+        default=default_cols,
+    )
+
+    if selected_cols:
+        filtered_df = df[selected_cols]
+
+        # Safety cap: keep up to 100 rows so prompts stay fast and within token limits
+        if len(filtered_df) > 100:
+            st.warning(f"Large file detected ({len(filtered_df)} rows). Sending the first 100 rows for speed.")
+            filtered_df = filtered_df.head(100)
+
+        with st.expander("Preview selected data", expanded=False):
+            st.dataframe(filtered_df.head(10), use_container_width=True)
+
+        raw_input = filtered_df.to_csv(index=False)
+    else:
+        st.warning("Please select at least one column.")
+else:
+    raw_input = st.text_area("Or paste raw feedback / ticket logs here:", height=180)
 
 if st.button("Run Multi-Agent Workflow", type="primary"):
     if not raw_input.strip():
