@@ -1,13 +1,13 @@
 from typing import TypedDict
 from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import SystemMessage, HumanMessage
 from langgraph.graph import StateGraph, END
 import prompts
 
 load_dotenv()
 
-llm = ChatOpenAI(model="gpt-4o-mini", temperature=0.2)
+llm = ChatGoogleGenerativeAI(model="gemini-3.8-flash", temperature=0.2)
 
 # 1. Define Shared Graph State
 class WorkflowState(TypedDict):
