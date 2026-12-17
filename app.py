@@ -83,20 +83,28 @@ if st.button("Run Multi-Agent Workflow", type="primary"):
         start_time = time.perf_counter()
 
         with st.status("Running Multi-Agent Workflow...", expanded=True) as status:
+            red_team_score = None
+            revision_count = 0
+
             for event in app_graph.stream({"raw_feedback": raw_input}):
                 if "discovery" in event:
                     st.write("✅ Discovery Agent finished")
                     discovery_text = event["discovery"]["discovery_output"]
                     t2_box.markdown(discovery_text)
                 elif "drafter" in event:
-                    st.write("✅ PRD Drafter finished")
+                    rev = event["drafter"]["revision_count"]
+                    st.write(f"✅ PRD Drafter finished (Pass #{rev})")
                     prd_text = event["drafter"]["prd_draft"]
+                    revision_count = rev
                     t3_box.markdown(prd_text)
                 elif "red_team" in event:
-                    st.write("✅ Red-Team Critic finished")
+                    red_team_score = event["red_team"]["red_team_score"]
                     red_team_text = event["red_team"]["red_team_audit"]
-                    final_doc = event["red_team"]["final_document"]
+                    st.write(f"🔍 Red-Team Audit finished — Score: **{red_team_score} / 10**")
                     t4_box.markdown(red_team_text)
+                elif "compiler" in event:
+                    st.write("📄 Final PRD compiled")
+                    final_doc = event["compiler"]["final_document"]
                     t1_box.markdown(final_doc)
                     download_box.download_button(
                         label="⬇️ Download Full PRD (.md)",
