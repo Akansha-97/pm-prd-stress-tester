@@ -7,6 +7,7 @@ def run_evals(
     prd_text: str,
     red_team_text: str,
     total_latency_sec: float,
+    red_team_score: float = None,
 ) -> dict:
     """Deterministic post-run evaluation checks compatible with any CSV format."""
 
@@ -28,8 +29,7 @@ def run_evals(
         grounding_display = "0.0%"
 
     # 3. Extract Red-Team Readiness Score (matches "4.2 / 10", "7/10", etc.)
-    score_match = re.search(r"(\d+(?:\.\d+)?)\s*/\s*10", red_team_text)
-    readiness_score = f"{score_match.group(1)} / 10" if score_match else "N/A"
+    readiness_score = f"{red_team_score} / 10" if red_team_score is not None else "N/A"
 
     return {
         "input_tickets": len(input_ids),
