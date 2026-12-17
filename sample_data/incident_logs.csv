@@ -1,0 +1,6 @@
+ticket_id,user_role,module,feedback
+T-101,Data Analyst,SQL Workbench,"Queries take 4 mins to fail when hitting unindexed tables. Need a pre-run warning."
+T-102,Admin,Storage Controls,"We accidentally deleted a shared workspace dataset. No soft-delete or audit trail exists."
+T-103,Platform Eng,Incident Intake,"Routing rules send P1 schema failures to the wrong team 30% of the time."
+T-104,Compliance Officer,Governance,"Need automated tagging of PII columns before anyone exports CSV reports."
+T-105,Data Analyst,SQL Workbench,"Autocomplete suggests deprecated tables, causing broken dashboards."
