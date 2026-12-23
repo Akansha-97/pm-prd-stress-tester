@@ -50,7 +50,38 @@ if uploaded_file is not None:
         st.warning("Please select at least one column.")
 else:
     raw_input = st.text_area("Or paste raw feedback / ticket logs here:", height=180)
+# Optional: Existing Product Context / Documentation
+MAX_DOC_CHARS = 15000
+product_context = ""
 
+with st.expander("Optional: Upload Existing Product Documentation", expanded=False):
+    st.caption(
+        "Helps the agents avoid proposing features you already offer and catch regression or tier conflicts."
+    )
+    doc_file = st.file_uploader(
+        "Upload Product Docs (.md or .txt)",
+        type=["md", "txt"],
+        key="product_doc_uploader",
+    )
+    doc_text_input = st.text_area(
+        "Or paste existing features, architecture, or constraints:",
+        height=140,
+        key="product_doc_text",
+    )
+
+    if doc_file is not None:
+        raw_doc = doc_file.read().decode("utf-8", errors="ignore")
+        if len(raw_doc) > MAX_DOC_CHARS:
+            st.warning(
+                f"Documentation trimmed from {len(raw_doc):,} to {MAX_DOC_CHARS:,} characters to stay within token limits."
+            )
+            product_context = raw_doc[:MAX_DOC_CHARS]
+        else:
+            product_context = raw_doc
+        st.success(f"Loaded **{doc_file.name}** ({len(product_context):,} chars).")
+    elif doc_text_input.strip():
+        product_context = doc_text_input.strip()[:MAX_DOC_CHARS]
+        
 if st.button("Run Multi-Agent Workflow", type="primary"):
     if not raw_input.strip():
         st.warning("Please upload a CSV or paste feedback first.")
