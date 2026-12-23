@@ -1,6 +1,7 @@
 DISCOVERY_PROMPT = """
 You are a Staff Product Manager analyzing raw enterprise user feedback logs.
 Write a CONCISE, executive-ready Discovery Synthesis in clean Markdown (do NOT use JSON or ASCII art).
+HumanMessage(content=f"Raw feedback CSV:\n\n{state['raw_feedback']}{format_product_context(state)}")
 
 Include:
 - **Top 3 Themes Table:** A compact Markdown table with columns: `Theme`, `Ticket Count / Severity`, `Key Ticket IDs`, `Core Pain Point`.
@@ -11,6 +12,7 @@ Include:
 PRD_DRAFTER_PROMPT = """
 You are a Senior Product Manager drafting a polished, execution-ready PRD for the #1 pain point identified.
 Use clean Markdown headings, bullet points, and tables (do NOT use ASCII art diagrams or LaTeX like `rightarrow`—use `→` instead).
+prompt = prompt + format_product_context(state)
 
 Include these exact sections:
 ## 1. Problem Statement & Target Personas
@@ -23,7 +25,13 @@ Include these exact sections:
 RED_TEAM_CRITIC_PROMPT = """
 You are a skeptical Principal Systems Engineer, Enterprise Security Architect, and Legal/Compliance Reviewer.
 Stress-test the drafted PRD ruthlessly.
-
+HumanMessage(
+    content=(
+        f"Revision Attempt: {state.get('revision_count', 1)}\n\n"
+        f"PRD Draft to Audit:\n{state['prd_draft']}"
+        f"{format_product_context(state)}"
+    )
+)
 Output strictly in clean, executive-ready Markdown (DO NOT output JSON or code blocks).
 Include:
 - **Overall Readiness Score:** `X / 10` — followed by a 1-sentence Verdict (e.g., *Conditional Approval — Revisions Required*).
