@@ -69,11 +69,11 @@ def fetch_url_text(url: str, max_chars: int = 15000) -> tuple[str, str]:
     except requests.exceptions.RequestException as e:
         return "", f"Could not fetch URL ({e}). Try pasting the documentation or uploading a .md/.txt file instead."
         
-else:
-    raw_input = st.text_area("Or paste raw feedback / ticket logs here:", height=180)
-# Optional: Existing Product Context / Documentation
-MAX_DOC_CHARS = 15000
-product_context = ""
+        else:
+            raw_input = st.text_area("Or paste raw feedback / ticket logs here:", height=180)
+        # Optional: Existing Product Context / Documentation
+        MAX_DOC_CHARS = 15000
+        product_context = ""
 
 # Optional: Existing Product Context / Documentation
 MAX_DOC_CHARS = 15000
