@@ -35,6 +35,7 @@ class RedTeamAudit(BaseModel):
 # ---------------------------------------------------------
 class GraphState(TypedDict):
     raw_feedback: str
+    product_context: str  # <-- Add this line
     discovery_output: str
     prd_draft: str
     red_team_audit: str
