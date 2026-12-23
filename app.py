@@ -117,7 +117,10 @@ if st.button("Run Multi-Agent Workflow", type="primary"):
             red_team_score = None
             revision_count = 0
 
-            for event in app_graph.stream({"raw_feedback": raw_input}):
+            for event in app_graph.stream({
+                    "raw_feedback": raw_input,
+                    "product_context": product_context,
+                }):
                 if "discovery" in event:
                     st.write("✅ Discovery Agent finished")
                     discovery_text = event["discovery"]["discovery_output"]
