@@ -4,3 +4,5 @@ pydantic
 streamlit
 pandas
 python-dotenv
+requests
+beautifulsoup4
