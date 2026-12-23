@@ -132,4 +132,123 @@ with st.expander("Optional: Add Product Documentation (File, Text, or Public URL
         with st.spinner("Extracting text from URL..."):
             fetched_text, err = fetch_url_text(doc_url, MAX_DOC_CHARS)
         if err:
-            st.warning
+            st.warning(err)
+        else:
+            product_context = fetched_text
+            st.success(f"Extracted {len(product_context):,} chars from URL.")
+    elif doc_file is not None:
+        raw_doc = doc_file.read().decode("utf-8", errors="ignore")
+        if len(raw_doc) > MAX_DOC_CHARS:
+            st.warning(
+                f"Documentation trimmed from {len(raw_doc):,} to {MAX_DOC_CHARS:,} characters."
+            )
+            product_context = raw_doc[:MAX_DOC_CHARS]
+        else:
+            product_context = raw_doc
+        st.success(f"Loaded **{doc_file.name}** ({len(product_context):,} chars).")
+    elif doc_text_input.strip():
+        product_context = doc_text_input.strip()[:MAX_DOC_CHARS]
+
+
+# ---------------------------------------------------------
+# 3. Output Tabs & Run Button
+# ---------------------------------------------------------
+run_clicked = st.button("🚀 Run Multi-Agent Workflow", type="primary", use_container_width=True)
+
+if run_clicked:
+    if not raw_input.strip():
+        st.error("Please upload a CSV (with at least one column selected) or paste feedback first.")
+        st.stop()
+
+    st.divider()
+    eval_container = st.container()
+    download_box = st.empty()
+
+    tab1, tab2, tab3, tab4 = st.tabs([
+        "📄 Final PRD",
+        "🔍 Discovery Synthesis",
+        "✍️ PRD Draft",
+        "🛡️ Red-Team Audit",
+    ])
+    t1_box = tab1.empty()
+    t2_box = tab2.empty()
+    t3_box = tab3.empty()
+    t4_box = tab4.empty()
+
+    app_graph = build_graph()
+
+    discovery_text = ""
+    prd_text = ""
+    red_team_text = ""
+    final_doc = ""
+    red_team_score = None
+    revision_count = 0
+
+    start_time = time.time()
+
+    with st.status("Running multi-agent pipeline...", expanded=True) as status:
+        try:
+            for event in app_graph.stream({
+                "raw_feedback": raw_input,
+                "product_context": product_context,
+            }):
+                if "discovery" in event:
+                    st.write("✅ Discovery Agent finished")
+                    discovery_text = event["discovery"]["discovery_output"]
+                    t2_box.markdown(discovery_text)
+
+                elif "drafter" in event:
+                    rev = event["drafter"]["revision_count"]
+                    st.write(f"✅ PRD Drafter finished (Pass #{rev})")
+                    prd_text = event["drafter"]["prd_draft"]
+                    revision_count = rev
+                    t3_box.markdown(prd_text)
+
+                elif "red_team" in event:
+                    red_team_score = event["red_team"]["red_team_score"]
+                    red_team_text = event["red_team"]["red_team_audit"]
+                    st.write(f"🔍 Red-Team Audit finished — Score: **{red_team_score} / 10**")
+                    t4_box.markdown(red_team_text)
+
+                elif "compiler" in event:
+                    st.write("📄 Final PRD compiled")
+                    final_doc = event["compiler"]["final_document"]
+                    t1_box.markdown(final_doc)
+                    download_box.download_button(
+                        label="⬇️ Download Full PRD (.md)",
+                        data=final_doc,
+                        file_name="enterprise_prd_with_redteam_audit.md",
+                        mime="text/markdown",
+                        type="primary",
+                    )
+
+            total_latency = round(time.time() - start_time, 1)
+            status.update(
+                label=f"Pipeline complete in {total_latency}s ({revision_count} revision pass(es))",
+                state="complete",
+                expanded=False,
+            )
+
+            # Run deterministic evals
+            eval_results = run_evals(
+                raw_input,
+                discovery_text,
+                prd_text,
+                red_team_text,
+                total_latency,
+                red_team_score,
+            )
+
+            with eval_container:
+                st.subheader("📊 Deterministic Evaluation Scorecard")
+                cols = st.columns(len(eval_results))
+                for col, (metric, value) in zip(cols, eval_results.items()):
+                    col.metric(label=metric, value=str(value))
+
+        except Exception as e:
+            status.update(label="Pipeline encountered an error", state="error", expanded=True)
+            st.error(f"Workflow failed: {e}")
+            st.info(
+                "Tip: If this is a 429 rate-limit or 503 overload from consecutive Gemini calls, "
+                "wait 10 seconds and re-run."
+            )
