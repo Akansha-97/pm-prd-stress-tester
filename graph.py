@@ -68,6 +68,18 @@ def extract_text(content) -> str:
         )
     return str(content)
 
+def format_product_context(state: GraphState) -> str:
+    ctx = state.get("product_context", "").strip()
+    if not ctx:
+        return ""
+    return (
+        "\n\n---\n"
+        "EXISTING PRODUCT DOCUMENTATION (Ground Truth):\n"
+        f"{ctx}\n"
+        "---\n"
+        "IMPORTANT: Do NOT propose features that already exist unless they are broken or need enhancement. "
+        "Explicitly flag conflicts with existing architecture, pricing tiers, or permissions.\n"
+    )
 
 # ---------------------------------------------------------
 # 4. Agent Nodes
