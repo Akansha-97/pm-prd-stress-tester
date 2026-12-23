@@ -3,6 +3,8 @@ import pandas as pd
 import time
 from evals import run_evals
 from graph import build_graph
+import requests
+from bs4 import BeautifulSoup
 
 st.set_page_config(page_title="PM Discovery & PRD Stress-Tester", layout="wide")
 
@@ -48,18 +50,47 @@ if uploaded_file is not None:
         raw_input = filtered_df.to_csv(index=False)
     else:
         st.warning("Please select at least one column.")
+
+def fetch_url_text(url: str, max_chars: int = 15000) -> tuple[str, str]:
+    """Fetches visible text from a public webpage. Returns (text, error_message)."""
+    try:
+        headers = {"User-Agent": "Mozilla/5.0 (compatible; PRDStressTester/1.0)"}
+        resp = requests.get(url.strip(), headers=headers, timeout=10)
+        resp.raise_for_status()
+
+        soup = BeautifulSoup(resp.text, "html.parser")
+        for tag in soup(["script", "style", "nav", "footer", "noscript", "svg"]):
+            tag.decompose()
+
+        text = " ".join(soup.get_text(separator=" ").split())
+        if len(text) < 100:
+            return "", "Page returned very little readable text (it may require JavaScript or login). Try pasting the docs below."
+        return text[:max_chars], ""
+    except requests.exceptions.RequestException as e:
+        return "", f"Could not fetch URL ({e}). Try pasting the documentation or uploading a .md/.txt file instead."
+        
 else:
     raw_input = st.text_area("Or paste raw feedback / ticket logs here:", height=180)
 # Optional: Existing Product Context / Documentation
 MAX_DOC_CHARS = 15000
 product_context = ""
 
-with st.expander("Optional: Upload Existing Product Documentation", expanded=False):
+# Optional: Existing Product Context / Documentation
+MAX_DOC_CHARS = 15000
+product_context = ""
+
+with st.expander("Optional: Add Product Documentation (File, Text, or Public URL)", expanded=False):
     st.caption(
-        "Helps the agents avoid proposing features you already offer and catch regression or tier conflicts."
+        "Works best with public docs, help centers, or landing pages. "
+        "For logged-in apps or mobile-only flows, upload a `.md`/`.txt` file or paste the journey."
+    )
+    doc_url = st.text_input(
+        "Public website or documentation URL:",
+        placeholder="https://docs.example.com/overview",
+        key="product_doc_url",
     )
     doc_file = st.file_uploader(
-        "Upload Product Docs (.md or .txt)",
+        "Or upload Product Docs (.md or .txt)",
         type=["md", "txt"],
         key="product_doc_uploader",
     )
@@ -68,6 +99,21 @@ with st.expander("Optional: Upload Existing Product Documentation", expanded=Fal
         height=140,
         key="product_doc_text",
     )
+
+    if doc_url.strip():
+        with st.spinner("Extracting text from URL..."):
+            fetched_text, err = fetch_url_text(doc_url, MAX_DOC_CHARS)
+        if err:
+            st.warning(err)
+        else:
+            product_context = fetched_text
+            st.success(f"Extracted {len(product_context):,} chars from URL.")
+    elif doc_file is not None:
+        raw_doc = doc_file.read().decode("utf-8", errors="ignore")
+        product_context = raw_doc[:MAX_DOC_CHARS]
+        st.success(f"Loaded **{doc_file.name}** ({len(product_context):,} chars).")
+    elif doc_text_input.strip():
+        product_context = doc_text_input.strip()[:MAX_DOC_CHARS]
 
     if doc_file is not None:
         raw_doc = doc_file.read().decode("utf-8", errors="ignore")
